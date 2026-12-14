@@ -1,27 +1,93 @@
-# CrocoCode
+# Match Ticketing Platform
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 14.2.4.
+An Angular 14 front end for a football match ticketing site. It handles sign-up and login, lists and adds matches, and requests tickets from two back-end services. The back-end services are not in this repository.
 
-## Development server
+Inside the code the Angular project is named `CrocoCode` (`angular.json`, `package.json`).
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+## What it does
 
-## Code scaffolding
+- **Sign-up and login.** Reactive forms with validators. On success the app keeps the returned token and user in `localStorage`.
+- **Session-aware header.** Shows Sign up and Login when signed out, Logout when signed in, and an Admin link when the stored user's `__type` is `Admin`. A small shared service tells the header to refresh after login or sign-up.
+- **Admin page.** A table of matches from the matches service (teams, date, time, venue, seats left) with a delete button on each row.
+- **Add match page.** A form that posts a new match with two teams, date, time, venue and number of seats left.
+- **Tickets page.** Requests all tickets from the ticketing service and logs them to the browser console. The page does not display them.
+- **Static pages.** Home, Matches (fixture cards) and Contact are plain HTML. The contact form has no submit handler.
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+## Routes
 
-## Build
+8 routes, defined in `src/app/app-routing.module.ts`:
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+| Route | Component | Data |
+| --- | --- | --- |
+| `/` | `HomeComponent` | static |
+| `/matches` | `MatchesComponent` | static |
+| `/addMatch` | `AddMatchComponent` | matches service: create |
+| `/admin` | `AdminComponent` | matches service: list, delete |
+| `/tickets` | `TicketsComponent` | ticketing service: list |
+| `/login` | `LoginComponent` | users service: sign in |
+| `/signup` | `SignupComponent` | users service: client sign-up |
+| `/contact` | `ContactComponent` | static |
 
-## Running unit tests
+The header links to Home, Add match (labelled "Matches"), Admin, Contact, Sign up and Login. `/matches` and `/tickets` are only reachable by URL. There are no route guards.
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+## Back-end services
 
-## Running end-to-end tests
+The services are not part of this repo. The base URLs are hard-coded in `src/app/services/`:
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+| Service | Base URL | Calls defined in the service code |
+| --- | --- | --- |
+| Users | `http://localhost:5000/service/users/` | `POST SignUpClient/`, `POST SignUpAdmin/`, `POST SignIn` |
+| Matches | `http://localhost:5000/service/match/` | `GET` all, `GET /:id`, `POST`, `PUT /:id`, `DELETE /:id` |
+| Tickets | `http://localhost:8090/` | `GET getAllTickets` |
 
-## Further help
+Users and matches share port 5000. Tickets use port 8090.
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+What the front end expects back:
+
+- Auth calls return `success`, `token` and `user`, where `user.__type` is `Client` or `Admin`.
+- Matches have the fields `_id`, `equipe1`, `equipe2`, `datematch`, `heurematch`, `lieumatch` and `nbplacerestant`.
+
+No page calls `SignUpAdmin`, `GET /:id` or `PUT /:id`.
+
+## Stack
+
+- Angular 14.2 (CLI 14.2.4), TypeScript 4.7, RxJS 7.5
+- Angular forms (reactive and template-driven) and `HttpClient`
+- Page layout from a Colorlib site template in `src/assets` (Bootstrap 4.1.3 CSS, jQuery plugins), plus the Bootstrap 5.2.2 JS bundle from jsDelivr
+- Karma and Jasmine for unit tests
+
+## Project structure
+
+```
+src/
+  app/
+    components/              10 components: header, footer, home, matches,
+                             add-match, admin, tickets, login, signup, contact
+    services/                authentification, matches, tickets, shared-function
+    app-routing.module.ts    8 routes
+    app.module.ts
+  assets/                    template CSS, JS, fonts and images
+  environments/              production flag only
+  index.html                 loads the template CSS and JS
+```
+
+## Run locally
+
+You need Node.js and npm.
+
+```bash
+npm install
+npm start          # ng serve, then open http://localhost:4200/
+```
+
+The static pages work on their own. Sign-up, login, the admin table, adding a match and the tickets request need the back-end services running on ports 5000 and 8090.
+
+Other scripts from `package.json`:
+
+```bash
+npm run build      # ng build, output in dist/croco-code
+npm run watch      # ng build --watch --configuration development
+npm test           # ng test (Karma)
+```
+
+The 15 spec files are the defaults generated by the Angular CLI ("should create" checks, plus title checks for the root component).
